@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iBooks Titan</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #1a1e3a, #0b0d1a);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #f0e9de;
+            min-height: 100vh;
+            overflow-x: hidden;
+            backdrop-filter: blur(2px);
+        }
+
+        /* СТЕКЛЯННЫЙ ТИТАН iOS 26 */
+        .glass-panel {
+            background: rgba(20, 24, 45, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(255, 215, 140, 0.25);
+            border-radius: 48px;
+            box-shadow: 0 30px 50px -20px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,235,170,0.15), inset 0 0 20px rgba(255,215,140,0.1);
+        }
+
+        /* ЗАГРУЗКА */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 7, 18, 0.95);
+            backdrop-filter: blur(30px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            transition: opacity 0.8s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0.8s;
+        }
+
+        .loader.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loader-spinner {
+            width: 90px;
+            height: 90px;
+            border: 4px solid rgba(255, 215, 140, 0.2);
+            border-top: 4px solid #ffd78c;
+            border-right: 4px solid #ffb95c;
+            border-radius: 50%;
+            animation: spin 1.2s cubic-bezier(0.4, 0.0, 0.2, 1) infinite;
+            margin-bottom: 30px;
+            box-shadow: 0 0 40px #ffb34780;
+        }
+
+        .loader-text {
+            font-size: 2.2rem;
+            font-weight: 400;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #fff0cf, #ffdca8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-family: -apple-system, 'Helvetica Neue', sans-serif;
+        }
+
+        .loader-sub {
+            font-size: 1.1rem;
+            color: #a99e88;
+            margin-top: 15px;
+            font-weight: 300;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* БУРГЕР */
+        .burger-btn {
+            position: fixed;
+            top: 25px;
+            left: 25px;
+            width: 60px;
+            height: 60px;
+            background: rgba(20, 24, 45, 0.5);
+            backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(255, 215, 140, 0.3);
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            z-index: 1100;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px -10px black;
+        }
+
+        .burger-btn:hover {
+            background: rgba(40, 45, 70, 0.7);
+            border-color: #ffd78c;
+            transform: scale(1.02);
+        }
+
+        .burger-btn span {
+            width: 30px;
+            height: 3px;
+            background: linear-gradient(90deg, #ffdca8, #ffb95c);
+            border-radius: 6px;
+            transition: 0.3s;
+        }
+
+        .burger-menu {
+            position: fixed;
+            top: 0;
+            left: -340px;
+            width: 320px;
+            height: 100vh;
+            background: rgba(15, 20, 35, 0.7);
+            backdrop-filter: blur(40px);
+            border-right: 1px solid rgba(255, 215, 140, 0.3);
+            z-index: 1000;
+            transition: left 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+            padding: 120px 30px 30px;
+            box-shadow: 0 0 60px black;
+        }
+
+        .burger-menu.open {
+            left: 0;
+        }
+
+        .burger-menu-item {
+            font-size: 2.2rem;
+            font-weight: 300;
+            color: #fff0dc;
+            padding: 22px 0;
+            border-bottom: 1px solid rgba(255, 215, 140, 0.2);
+            cursor: pointer;
+            transition: 0.2s;
+            letter-spacing: 1px;
+        }
+
+        .burger-menu-item:hover {
+            color: #ffd78c;
+            padding-left: 12px;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(3px);
+            z-index: 900;
+            display: none;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* СТРАНИЦЫ */
+        .page {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 100px 40px 60px;
+        }
+
+        .glass-card {
+            background: rgba(20, 24, 45, 0.3);
+            backdrop-filter: blur(30px);
+            border: 1.5px solid rgba(255, 215, 140, 0.25);
+            border-radius: 68px;
+            padding: 60px;
+            box-shadow: 0 30px 50px -30px black, inset 0 1px 1px rgba(255,255,240,0.1);
+        }
+
+        .author-name {
+            font-size: 4rem;
+            font-weight: 300;
+            background: linear-gradient(120deg, #fff8e7, #ffdbb5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 25px;
+            letter-spacing: -1px;
+        }
+
+        .author-desc {
+            font-size: 1.5rem;
+            font-weight: 300;
+            line-height: 1.6;
+            color: #dfd5c0;
+            margin-bottom: 40px;
+        }
+
+        .author-quote {
+            font-size: 2rem;
+            font-style: italic;
+            font-weight: 300;
+            color: #ffddb0;
+            text-align: center;
+            padding: 40px 30px;
+            background: rgba(255, 215, 140, 0.05);
+            border-radius: 48px;
+            border: 1px solid rgba(255, 200, 120, 0.3);
+        }
+
+        /* КНИГИ */
+        .books-grid {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 40px;
+        }
+
+        .book-card {
+            width: 380px;
+            padding: 40px;
+            background: rgba(20, 24, 45, 0.35);
+            backdrop-filter: blur(30px);
+            border: 1.5px solid rgba(255, 215, 140, 0.3);
+            border-radius: 56px;
+            cursor: pointer;
+            transition: 0.4s;
+            box-shadow: 0 20px 40px -20px black;
+        }
+
+        .book-card:hover {
+            transform: scale(1.02);
+            border-color: #ffd78c;
+            background: rgba(30, 35, 60, 0.5);
+            box-shadow: 0 30px 50px -20px #000, 0 0 30px #ffd78c20;
+        }
+
+        .book-title {
+            font-size: 2.2rem;
+            font-weight: 400;
+            background: linear-gradient(135deg, #fff0e0, #ffdbb5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+
+        .book-desc {
+            font-size: 1.2rem;
+            font-weight: 300;
+            color: #c9bc9e;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        /* ЧИТАЛКА */
+        .reader {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 100px 30px 60px;
+        }
+
+        .chapter-container {
+            background: rgba(20, 24, 45, 0.3);
+            backdrop-filter: blur(40px);
+            border: 1.5px solid rgba(255, 215, 140, 0.25);
+            border-radius: 64px;
+            padding: 50px;
+        }
+
+        .chapter-title {
+            font-size: 2.5rem;
+            font-weight: 300;
+            color: #ffddb5;
+            margin-bottom: 30px;
+            border-left: 6px solid #ffb95c;
+            padding-left: 25px;
+        }
+
+        .chapter-text {
+            font-size: 1.25rem;
+            line-height: 1.8;
+            font-weight: 300;
+            color: #ece3d3;
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 15px;
+            scroll-behavior: smooth;
+            scrollbar-width: thin;
+            scrollbar-color: #b59e6b #2a2f45;
+        }
+
+        .chapter-text::-webkit-scrollbar {
+            width: 8px;
+        }
+        .chapter-text::-webkit-scrollbar-track {
+            background: #1e233a;
+            border-radius: 20px;
+        }
+        .chapter-text::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #b59e6b, #8a764c);
+            border-radius: 20px;
+        }
+
+        .chapter-text p {
+            margin-bottom: 25px;
+            text-indent: 40px;
+        }
+
+        .dialogue {
+            margin-left: 40px;
+            font-style: italic;
+            background: rgba(255, 215, 140, 0.05);
+            padding: 15px 25px;
+            border-radius: 30px;
+            border-left: 5px solid #b59e6b;
+        }
+
+        .quote {
+            font-size: 1.5rem;
+            font-weight: 300;
+            color: #ffddb5;
+            text-align: center;
+            margin: 30px 0;
+            padding: 25px;
+            background: rgba(255, 215, 140, 0.05);
+            border-radius: 40px;
+            border: 1px solid #b59e6b;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 40px;
+            padding-top: 25px;
+            border-top: 1px solid rgba(255, 215, 140, 0.2);
+        }
+
+        .nav-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 40px;
+            background: rgba(20, 24, 45, 0.5);
+            backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(255, 215, 140, 0.4);
+            color: #ffddb0;
+            font-size: 2.4rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: rgba(255, 215, 140, 0.2);
+            border-color: #ffd78c;
+            transform: scale(1.02);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.2;
+            cursor: default;
+        }
+
+        .page-indicator {
+            font-size: 1.3rem;
+            font-weight: 300;
+            color: #c9bc9e;
+            background: rgba(0,0,0,0.3);
+            padding: 12px 30px;
+            border-radius: 60px;
+            border: 1px solid rgba(255,215,140,0.2);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .action-btn {
+            background: rgba(255, 215, 140, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 215, 140, 0.4);
+            padding: 14px 35px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: 300;
+            color: #ffddb5;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 215, 140, 0.2);
+            border-color: #ffd78c;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- ЗАГРУЗКА 4 СЕКУНДЫ -->
+    <div id="loader" class="loader">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">iBooks Titan</div>
+        <div class="loader-sub">Загружаем лучшие книги...</div>
+    </div>
+
+    <!-- БУРГЕР МЕНЮ -->
+    <div class="burger-btn" id="burgerBtn">
+        <span></span><span></span><span></span>
+    </div>
+    <div class="burger-menu" id="burgerMenu">
+        <div class="burger-menu-item" onclick="navigateTo('main')">🏠 Главная</div>
+        <div class="burger-menu-item" onclick="navigateTo('about')">📖 О нас</div>
+        <div class="burger-menu-item" onclick="navigateTo('books')">📚 Книги</div>
+        <div class="burger-menu-item" onclick="navigateTo('reviews')">💬 Отзывы</div>
+    </div>
+    <div class="overlay" id="overlay"></div>
+
+    <!-- ОСНОВНОЙ КОНТЕЙНЕР -->
+    <div id="mainContainer"></div>
+
+    <script>
+        // ==================== КНИГА 1 ====================
+        const book1 = [
+            {
+                title: "ПРОЛОГ",
+                content: `
+                    <p>Бабушка Люба сидела на табуретке и смотрела на чёрный экран монитора. На дворе стоял 2026 год, но в её душе был 1998-й — последний раз, когда компьютер включался без проблем. IBM Aptiva, гордость местного техникума 2003 года, подаренная внуком на 70-летие, теперь напоминала кирпич с кнопками.</p>
+                    <p>— Ну вот, — вздохнула она. — И как я теперь фотки внуков посмотрю? Как письма Нине Ивановне отправлю? Она ж меня вчера в игре «Садовод» обыграла, я хотела реванш взять. А у неё там, говорят, новая теплица в «Одноклассниках»...</p>
+                    <p>Бабушка попыталась нажать кнопку включения в двадцатый раз. Компьютер молчал. Не пищал. Не моргал. Даже вентилятор не крутился — полный игнор, как зять на семейном ужине.</p>
+                    <p class="dialogue">— Алё, внучок, — голос дрожал, когда она набрала номер. — Тут это... комп не включается. Совсем. Денег нет на новый. А в «Одноклассниках» — вся жизнь. Там и огурцы мои, и коты, и ты маленький...</p>
+                    <p class="dialogue">— Бабушка, не плачь. Я что-нибудь придумаю. Может, там провод отошёл?</p>
+                    <p class="dialogue">— Да нет, я всё проверила. Даже дула на него. Не помогает.</p>
+                    <p>Он ещё не знал, что «придумать» — это отправиться в путешествие, которое изменит всё. Даже законы физики.</p>
+                `
+            },
+            {
+                title: "ГЛАВА 1. Дядя Олег — легенда 19-го дома",
+                content: `
+                    <p>— Есть тут один, — сказали соседи, переглядываясь и почему-то крестясь. — С 19-го дома. Дядя Олег. Он всё чинит. Ну, или ломает. Но процесс идёт всегда бурно.</p>
+                    <p>— А что чинит? — спросил внук, записывая адрес на клочке бумаги.</p>
+                    <p>— Да всё. Трактор — чинит. Телевизор — чинит. Забор — чинит. Он даже самогонный аппарат Петровича настраивал, так тот потом не гнал, а стрелял. Но Петрович остался доволен — говорит, экономия на петардах.</p>
+                    <p>Дядя Олег нашёлся быстро. Он сидел на лавочке возле магазина «Продукты 24/7» (режим работы: когда Татьяна проснётся), держал в одной руке бутылку, в другой — кувалду. Смотрел вдаль с таким видом, будто видел будущее.</p>
+                    <p class="dialogue">— Олег, починишь компьютер? — спросил внук, стараясь не смотреть на кувалду.</p>
+                    <p>Олег посмотрел на внука мутным, но уверенным взглядом оракула:</p>
+                    <p class="dialogue">— За 200 рублей хоть на Луну слетаю. Там, говорят, тоже техника есть. Луноходы там всякие...</p>
+                    <p>Внук подумал: «На Луну не надо. Просто включить экран». Но вслух сказал:</p>
+                    <p class="dialogue">— Договорились. Компьютер старый, IBM Aptiva.</p>
+                    <p class="dialogue">— А-а-а, — протянул Олег, икнув. — Это который с чердака надо смотреть?</p>
+                    <p class="dialogue">— С какой стати с чердака?!</p>
+                    <p class="dialogue">— Ну, старые вещи всегда сверху лучше видны. Я так любой диагноз ставлю. Чем выше кинешь — тем точнее результат. У меня методология.</p>
+                    <p>Внук решил не спорить. Зря.</p>
+                `
+            },
+            {
+                title: "ГЛАВА 2. Диагноз: не включается",
+                content: `
+                    <p>Олег пришёл к бабушке. Посмотрел на IBM Aptiva с видом профессора математики, который увидел детскую задачку.</p>
+                    <p class="dialogue">— Ага. Старичок. Понял, — изрёк он, почёсывая кувалдой спину.</p>
+                    <p class="dialogue">— Что понял? — с надеждой спросила бабушка.</p>
+                    <p class="dialogue">— Понял, что делать.</p>
+                    <p class="dialogue">— И что?</p>
+                    <p class="dialogue">— Не знаю. Но ща будет диагностика. Отойдите подальше.</p>
+                    <p>Олег зачем-то понёс компьютер на чердак. Бабушка всплеснула руками, внук побежал следом.</p>
+                    <p class="dialogue">— А зачем на чердак?! — крикнул внук, запыхавшись на лестнице.</p>
+                    <p class="dialogue">— Оттуда виднее, я же говорил! — донёсся уверенный голос сверху.</p>
+                    <p>Через минуту раздался грохот, от которого у бабушки с полки упала банка с огурцами.</p>
+                    <p>Внук выглянул в окно. Компьютер лежал на бетоне. Монитор отдельно, системный блок отдельно, клавиатура на берёзе.</p>
+                    <p>Олег стоял на чердаке и довольно кивал, как китайский болванчик.</p>
+                    <p class="dialogue">— Ну вот, — крикнул он. — Теперь не включится — это точно. Диагноз подтверждён. Видите? Не работает. А если бы я не проверил, мы бы так и мучились с сомнениями.</p>
+                    <p>Бабушка выглянула в окно, посмотрела на останки компьютера, потом на Олега, потом снова на останки, и тихо сказала:</p>
+                    <p class="dialogue">— Олег, ты гений. Теперь я точно знаю, что он сломан. Спасибо за чёткость.</p>
+                    <p class="dialogue">— Обращайтесь! — крикнул Олег и полез с чердака за новой порцией солярки.</p>
+                `
+            },
+            {
+                title: "ГЛАВА 3. Пылесос на солярке",
+                content: `
+                    <p class="dialogue">— Ладно, — сказал Олег, спустившись и отряхнув колени. — Компьютер — туда ему и дорога. Техника старая, морально устаревшая. Давай пылесос посмотрю. Вон красный Samsung, без мешков, со шнуром, который сам сматывается. Вещь! Я такие уважаю.</p>
+                    <p>Бабушка переглянулась с внуком.</p>
+                    <p class="dialogue">— Олег, пылесос вроде работает, — робко сказала она.</p>
+                    <p class="dialogue">— Работает? — Олег прищурился. — А почему тогда шнур плохо сматывается? А? Я вижу, я всё вижу. Тут скрытая неисправность. Щас проверим...</p>
+                    <p>Он подошёл к пылесосу, дёрнул шнур. Шнур послушно вытянулся, но Олег продолжал тянуть.</p>
+                    <p class="dialogue">— Что-то не так, — бормотал он. — Думает, что это газонокосилка... Сопротивление не то...</p>
+                    <p>Внук вышел на минуту позвонить. Вернулся — а Олег льёт в пылесос солярку из канистры.</p>
+                    <p class="dialogue">— Ты чё творишь?! — заорал внук.</p>
+                    <p class="dialogue">— Тише, пацан. Сейчас заработает. У меня метод: если электричество не берёт — бери химию. Солярка лечит всё. Я так трактор заводил, когда аккумулятор сдох. Правда, трактор потом уехал в лес и его нашли только через год, но работал ведь, гад!</p>
+                    <p>Пылесос чихнул, дёрнулся, из него пошёл чёрный дым, потом он взвыл, как раненый кабан, и <strong>ЗАРАБОТАЛ</strong>. Да как! Он не просто пылесосил — он создавал тягу, способную поднять небольшой вертолёт.</p>
+                    <p class="dialogue">— Ну я ж говорил, — ухмыльнулся Олег, довольно поглаживая пылесос. — Солярка — сила. Теперь это не пылесос, а турбина. Можно к нему крылья приделать и летать.</p>
+                    <p>Бабушка перекрестилась.</p>
+                `
+            },
+            {
+                title: "ГЛАВА 4. Корсар-100000",
+                content: `
+                    <p class="dialogue">— Теперь надо дом диагностировать, — заявил Олег, оглядывая стены.</p>
+                    <p class="dialogue">— Зачем? — спросил внук, чувствуя неладное.</p>
+                    <p class="dialogue">— Чтоб наверняка. Вдруг у бабушки не только компьютер сломан, а весь дом скоро развалится? Мы ж не хотим, чтоб бабушка под руинами?</p>
+                    <p class="dialogue">— Хотим, чтоб без руин.</p>
+                    <p class="dialogue">— Вот! — Олег поднял палец. — Диагностика нужна.</p>
+                    <p>Олег вышел во двор и вернулся с красным ящиком. На боку было написано: <strong>«Корсар-100000. Для профессионального использования. Осторожно, взрывоопасно»</strong>.</p>
+                    <p class="dialogue">— Это что? — спросил внук.</p>
+                    <p class="dialogue">— Прибор. Военный. Диагностический, — важно ответил Олег. — Мне Петрович дал. Сказал, мощная штука. Всё видит насквозь.</p>
+                    <p>Внук присмотрелся. Это был миноискатель с воткнутыми в него проводами и примотанным скотчем будильником.</p>
+                    <p class="dialogue">— Олег, это миноискатель! Да ещё и переделанный!</p>
+                    <p class="dialogue">— Ну, значит, будем мины искать. Вдруг под полом? Компьютер же упал не просто так... Может, его мина подорвала? Надо проверить.</p>
+                    <p class="dialogue">— Олег, не надо...</p>
+                    <p class="dialogue">— Поздно. Смотри, как работает.</p>
+                    <p>Олег нажал кнопку. Прибор загудел, замигал, потом из него пошёл дым.</p>
+                    <p class="dialogue">— ОЙ, — сказал Олег. — Кажись, коротнуло.</p>
+                    <p class="dialogue">— Выключи!</p>
+                    <p class="dialogue">— Не могу — кнопка залипла. Щас я его...</p>
+                    <p>Олег достал зажигалку.</p>
+                    <p class="dialogue">— Ты что делаешь?!</p>
+                    <p class="dialogue">— Сейчас подожгу — он и перезагрузится. У телефонов так работает, и тут должно.</p>
+                    <p class="dialogue">— ОЛЕГ, ЭТО ПЕТАРДА ПЕТРОВИЧА! ТАМ ЖЕ ПИРОТЕХНИКА!</p>
+                    <p>Поздно. Олег поджёг фитиль, который почему-то торчал из прибора.</p>
+                    <p><strong>БАБАХ!</strong></p>
+                    <p>Дым рассеялся через минуту. Олег сидел в углу чёрный, как пылесос, и моргал.</p>
+                    <p class="dialogue">— Живой? — спросил внук.</p>
+                    <p class="dialogue">— А то... — прохрипел Олег. — Но, кажись, переборщил с диагностикой. Зато теперь точно знаем — мин под полом нет. Петрович качественные петарды делает, всё проверил.</p>
+                    <div class="quote">«Олег — единственный человек, который может найти неисправность, уничтожив прибор»</div>
+                `
+            },
+            {
+                title: "ГЛАВА 5. Побег и полёт",
+                content: `
+                    <p class="dialogue">— Бабушка, собирайся, — твёрдо сказал внук, глядя на дымящийся угол, где Олег пытался поджечь оставшиеся провода. — Пока Олег дом не спалил и нас вместе с ним.</p>
+                    <p class="dialogue">— А куда? — Бабушка всё ещё держалась за сердце.</p>
+                    <p class="dialogue">— Ко мне в гости, в город. Через Соловки, с пересадкой в Жуковском. Билеты дёшево, я посмотрел.</p>
+                    <p>В аэропорту их ждал сюрприз. Громкоговоритель объявил:</p>
+                    <p class="dialogue">— Уважаемые пассажиры! Вас приветствует авиакомпания <strong>«ИП Гнида О. С.»</strong>. Рейс до Жуковского готовится к посадке. Вас приветствует пилот Алек. Просьба не пугаться, если двигатели работают не на керосине — у нас инновационное топливо.</p>
+                    <p>Внук присмотрелся к табличке на самолёте. На ней было написано масляной краской: <strong>«Самолёт ручной работы. By OLeg»</strong>.</p>
+                    <p>Из кабины пилота высунулась голова. Знакомая. С бутылкой.</p>
+                    <p class="dialogue">— ОЛЕГ?! — заорал внук.</p>
+                    <p class="dialogue">— А чё сразу Олег? — икнул пилот. — Я теперь генеральный директор. ИП Гнида Олег Святославович. Полетели?</p>
+                    <p>Самолёт взлетел. Через час Олег уснул. Внуку пришлось сажать самолёт самому.</p>
+                    <p class="dialogue">— Тяни на себя! Как в «Одноклассниках» ленту!</p>
+                    <p>Самолёт сел в Жуковском. Все живы.</p>
+                `
+            },
+            {
+                title: "ГЛАВА 6. Возвращение и лифт",
+                content: `
+                    <p>Наконец они добрались до дома. Внук выдохнул. Бабушка села пить чай.</p>
+                    <p class="dialogue">— Слава богу, — сказала она. — Наконец-то тихо.</p>
+                    <p><strong>ТУК-ТУК-ТУК.</strong></p>
+                    <p>Из лифтовой шахты. Олег с кувалдой.</p>
+                    <p class="dialogue">— Олег, ты где взял кувалду?</p>
+                    <p class="dialogue">— У Петровича. Решил лифт продиагностировать.</p>
+                    <p class="dialogue">— ОЛЕГ, НЕ НАДО!</p>
+                    <p><strong>БАМ! БАМ! БАМ!</strong> Лифт рухнул вниз вместе с Олегом.</p>
+                    <p class="dialogue">— Минус один...</p>
+                    <p>И вдруг из шахты:</p>
+                    <p class="dialogue">— Я на пружины приземлился!</p>
+                    <p>Олег выжил. С переломом. Через неделю он был в инвалидной коляске, но уже предлагал бабушке продиагностировать стиральную машину.</p>
+                    <p>Бабушка купила новый ноутбук и написала в «Одноклассниках»: «Как я провела это лето. Спойлер: с Олегом. Не повторяйте».</p>
+                    <p>Под постом — сотни лайков и комментарий от Олега:</p>
+                    <p class="dialogue">«Бабушка, а давай я тебе стиральную машину продиагностирую? У меня солярка осталась!»</p>
+                    <div class="quote">
+                        Олег жив. Олег вечен. Олег будет чинить всё, до чего дотянется кувалда.<br>
+                        Берегите свои лифты, компьютеры и нервы.<br>
+                        И никогда не давайте Олегу солярку.
+                    </div>
+                `
+            }
+        ];
+
+        // ==================== КНИГА 2: БАНЯ ====================
+        const book2 = [
+            {
+                title: "ПРОЛОГ",
+                content: `<p>Серёга — обычный мужик, который любил баню. Но однажды друзья позвали его в парную, а дальше начался ад...</p>`
+            },
+            {
+                title: "ГЛАВА 1. Баня 165°C",
+                content: `<p class="dialogue">— Серёг, либо сейчас идёшь, либо на рыбалку не зовём.</p><p>И он пошёл. С температурой 40.</p>`
+            },
+            {
+                title: "ГЛАВА 2. Дверь заварили",
+                content: `<p class="dialogue">— СТОП! ДВЕРЬ ПРИЖАЛИ! АААА!</p>`
+            },
+            {
+                title: "ГЛАВА 3. Кома на 3 дня",
+                content: `<p>30 минут в аду, потом 3 дня комы. Очнулся — вокруг врачи. Или не врачи?</p>`
+            },
+            {
+                title: "ГЛАВА 4. Мужики в халатах",
+                content: `<p class="dialogue">— СТОП! меня привели в знакомое помещение... оздоровительная сауна?</p>`
+            },
+            {
+                title: "ГЛАВА 5. Цепи и вода",
+                content: `<p>меня связали цепями, закрыли дверь. чёрт! мужики переоделись в врачей!</p>`
+            },
+            {
+                title: "ГЛАВА 6. Финал",
+                content: `<p>нож в шею, и Серёга на облачках...</p><div class="quote">Вечная память герою</div>`
+            }
+        ];
+
+        let currentBook = null, currentChapter = 0, prologEnabled = false;
+
+        window.onload = () => {
+            setTimeout(() => {
+                document.getElementById('loader').classList.add('hidden');
+                showMainPage();
+            }, 4000);
+        };
+
+        function navigateTo(page) {
+            closeMenu();
+            if (page === 'main') showMainPage();
+            else if (page === 'about') showAbout();
+            else if (page === 'books') showBooks();
+            else if (page === 'reviews') showReviews();
+        }
+
+        function showMainPage() {
+            document.getElementById('mainContainer').innerHTML = `
+                <div class="page">
+                    <div class="glass-card">
+                        <div class="author-name">Автор: Тот Самый Внук</div>
+                        <div class="author-desc">Однажды я поехал чинить бабушкин компьютер и попал в эпопею с дядей Олегом, соляркой и петардами. Теперь пишу книги, чтобы вы знали: в деревне под Архангельском скучно не бывает.</div>
+                        <div class="author-quote">«Олег жив. Олег вечен.»</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showAbout() {
+            document.getElementById('mainContainer').innerHTML = `
+                <div class="page">
+                    <div class="glass-card">
+                        <div class="author-name">О нас</div>
+                        <div class="author-desc">Маленькое издательство, родившееся из летнего приключения. Сохраняем подвиги дяди Олега, бабушки и Петровича. Почти всё основано на реальных событиях.</div>
+                    </div>
+                </div>
+            `;
+        }
+function showBooks() {
+    document.getElementById('mainContainer').innerHTML = `
+        <div class="page">
+            <div class="author-name" style="font-size:3rem; margin-bottom:40px;">Выберите книгу</div>
+            <div class="books-grid">
+                <div class="book-card" onclick="openBook(1)">
+                    <div class="book-title">🛠️ Ремонт старого компьютера бабушки</div>
+                    <div class="book-desc">IBM Aptiva, дядя Олег, солярка, петарда, полёт в Жуковский.</div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+        function showReviews() {
+            document.getElementById('mainContainer').innerHTML = `
+                <div class="page">
+                    <div class="glass-card" style="text-align:center; padding:80px;">
+                        <div class="author-name">💬 Отзывы</div>
+                        <div class="author-desc">Скоро появятся. А пока напишите нам сами!</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openBook(id) {
+            currentBook = id === 1 ? book1 : book2;
+            document.getElementById('mainContainer').innerHTML = `
+                <div class="page">
+                    <div class="author-name" style="font-size:2.5rem;">Начать чтение</div>
+                    <div class="books-grid">
+                        <div class="book-card" onclick="startPrologue()">
+                            <div class="book-title">📖 С пролога</div>
+                        </div>
+                        <div class="book-card" onclick="startNoPrologue()">
+                            <div class="book-title">📕 С 1 главы</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function startPrologue() { prologEnabled = true; currentChapter = 0; showReader(); }
+        function startNoPrologue() { prologEnabled = false; currentChapter = 1; showReader(); }
+
+        function showReader() {
+            document.getElementById('mainContainer').innerHTML = `
+                <div class="reader">
+                    <div class="chapter-container">
+                        <div id="chapterTitle" class="chapter-title"></div>
+                        <div id="chapterText" class="chapter-text"></div>
+                        <div class="navigation">
+                            <button class="nav-btn" id="prevBtn" onclick="prevChapter()">←</button>
+                            <span class="page-indicator" id="pageIndicator"></span>
+                            <button class="nav-btn" id="nextBtn" onclick="nextChapter()">→</button>
+                        </div>
+                        <div id="endButtons" class="action-buttons hidden">
+                            <button class="action-btn" onclick="showBooks()">📚 В меню</button>
+                            <button class="action-btn" onclick="showCredits()">🎬 Титры</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            updateChapter();
+        }
+
+        function updateChapter() {
+            const title = document.getElementById('chapterTitle');
+            const text = document.getElementById('chapterText');
+            const prev = document.getElementById('prevBtn');
+            const next = document.getElementById('nextBtn');
+            const ind = document.getElementById('pageIndicator');
+            const end = document.getElementById('endButtons');
+            if (!title) return;
+
+            title.innerText = currentBook[currentChapter].title;
+            text.innerHTML = currentBook[currentChapter].content;
+            text.scrollTop = 0; // ПОЛЗУНОК СБРАСЫВАЕТСЯ!
+
+            const first = prologEnabled ? 0 : 1;
+            const last = currentBook.length - 1;
+            prev.disabled = currentChapter <= first;
+            next.disabled = currentChapter >= last;
+            ind.innerText = `${currentChapter+1}/${last+1}`;
+            end.classList.toggle('hidden', currentChapter !== last);
+        }
+
+        function prevChapter() {
+            if (currentChapter > (prologEnabled ? 0 : 1)) {
+                currentChapter--;
+                updateChapter();
+            }
+        }
+
+        function nextChapter() {
+            if (currentChapter < currentBook.length - 1) {
+                currentChapter++;
+                updateChapter();
+            }
+        }
+
+        function showCredits() {
+            document.getElementById('mainContainer').innerHTML = `
+                <div class="page">
+                    <div class="glass-card" style="text-align:center;">
+                        <div class="author-name">🎬 ТИТРЫ</div>
+                        <div style="font-size:2rem; margin:30px;">Автор: Внук<br>Редактор: Бабушка<br>Консультант: Петрович<br>В ролях: Дядя Олег / Серёга</div>
+                        <button class="action-btn" onclick="showBooks()">🏠 В меню</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        document.getElementById('burgerBtn').onclick = () => {
+            document.getElementById('burgerMenu').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('show');
+        };
+        document.getElementById('overlay').onclick = () => {
+            document.getElementById('burgerMenu').classList.remove('open');
+            document.getElementById('overlay').classList.remove('show');
+        };
+        function closeMenu() {
+            document.getElementById('burgerMenu').classList.remove('open');
+            document.getElementById('overlay').classList.remove('show');
+        }
+    </script>
+</body>
+</html>
