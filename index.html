@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>iBooks Titan</title>
+    <title>Ремонт старого компьютера бабушки</title>
     <style>
         * {
             margin: 0;
@@ -17,10 +17,62 @@
             color: #f0e9de;
             min-height: 100vh;
             overflow-x: hidden;
-            backdrop-filter: blur(2px);
         }
 
-        /* СТЕКЛЯННЫЙ ТИТАН iOS 26 */
+        /* ===== ПРИНУДИТЕЛЬНЫЙ ПОВОРОТ ЭКРАНА ===== */
+        .rotate-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 30%, #1a1e3a, #0b0d1a);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .rotate-icon {
+            font-size: 5rem;
+            margin-bottom: 30px;
+            animation: rotate-phone 2s ease infinite;
+        }
+
+        .rotate-text {
+            font-size: 2rem;
+            font-weight: 300;
+            background: linear-gradient(135deg, #fff0cf, #ffdca8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            font-family: -apple-system, 'Helvetica Neue', sans-serif;
+        }
+
+        .rotate-sub {
+            font-size: 1.2rem;
+            color: #a99e88;
+            max-width: 300px;
+        }
+
+        @keyframes rotate-phone {
+            0% { transform: rotate(0deg); }
+            50% { transform: rotate(90deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* Скрываем оверлей при горизонтальной ориентации */
+        @media (orientation: landscape) {
+            .rotate-overlay {
+                display: none !important;
+            }
+        }
+
+        /* ===== СТЕКЛЯННЫЙ ТИТАН iOS 26 ===== */
         .glass-panel {
             background: rgba(20, 24, 45, 0.4);
             backdrop-filter: blur(20px);
@@ -416,10 +468,17 @@
     </style>
 </head>
 <body>
-    <!-- ЗАГРУЗКА 4 СЕКУНДЫ -->
+    <!-- ОВЕРЛЕЙ ПОВОРОТА ЭКРАНА (ТОЛЬКО ДЛЯ МОБИЛОК) -->
+    <div class="rotate-overlay">
+        <div class="rotate-icon">📱</div>
+        <div class="rotate-text">Переверните экран</div>
+        <div class="rotate-sub">Для чтения книги нужна горизонтальная ориентация</div>
+    </div>
+
+    <!-- ЗАГРУЗКА -->
     <div id="loader" class="loader">
         <div class="loader-spinner"></div>
-        <div class="loader-text">iBooks Titan</div>
+        <div class="loader-text">Библиотека Автора</div>
         <div class="loader-sub">Загружаем лучшие книги...</div>
     </div>
 
@@ -439,8 +498,8 @@
     <div id="mainContainer"></div>
 
     <script>
-        // ==================== КНИГА 1 ====================
-        const book1 = [
+        // ==================== ПОЛНАЯ КНИГА ====================
+        const book = [
             {
                 title: "ПРОЛОГ",
                 content: `
@@ -585,39 +644,8 @@
             }
         ];
 
-        // ==================== КНИГА 2: БАНЯ ====================
-        const book2 = [
-            {
-                title: "ПРОЛОГ",
-                content: `<p>Серёга — обычный мужик, который любил баню. Но однажды друзья позвали его в парную, а дальше начался ад...</p>`
-            },
-            {
-                title: "ГЛАВА 1. Баня 165°C",
-                content: `<p class="dialogue">— Серёг, либо сейчас идёшь, либо на рыбалку не зовём.</p><p>И он пошёл. С температурой 40.</p>`
-            },
-            {
-                title: "ГЛАВА 2. Дверь заварили",
-                content: `<p class="dialogue">— СТОП! ДВЕРЬ ПРИЖАЛИ! АААА!</p>`
-            },
-            {
-                title: "ГЛАВА 3. Кома на 3 дня",
-                content: `<p>30 минут в аду, потом 3 дня комы. Очнулся — вокруг врачи. Или не врачи?</p>`
-            },
-            {
-                title: "ГЛАВА 4. Мужики в халатах",
-                content: `<p class="dialogue">— СТОП! меня привели в знакомое помещение... оздоровительная сауна?</p>`
-            },
-            {
-                title: "ГЛАВА 5. Цепи и вода",
-                content: `<p>меня связали цепями, закрыли дверь. чёрт! мужики переоделись в врачей!</p>`
-            },
-            {
-                title: "ГЛАВА 6. Финал",
-                content: `<p>нож в шею, и Серёга на облачках...</p><div class="quote">Вечная память герою</div>`
-            }
-        ];
-
-        let currentBook = null, currentChapter = 0, prologEnabled = false;
+        let currentChapter = 0;
+        let prologEnabled = false;
 
         window.onload = () => {
             setTimeout(() => {
@@ -656,19 +684,20 @@
                 </div>
             `;
         }
-function showBooks() {
-    document.getElementById('mainContainer').innerHTML = `
-        <div class="page">
-            <div class="author-name" style="font-size:3rem; margin-bottom:40px;">Выберите книгу</div>
-            <div class="books-grid">
-                <div class="book-card" onclick="openBook(1)">
-                    <div class="book-title">🛠️ Ремонт старого компьютера бабушки</div>
-                    <div class="book-desc">IBM Aptiva, дядя Олег, солярка, петарда, полёт в Жуковский.</div>
+
+        function showBooks() {
+            document.getElementById('mainContainer').innerHTML = `
+                <div class="page">
+                    <div class="author-name" style="font-size:3rem; margin-bottom:40px;">Выберите книгу</div>
+                    <div class="books-grid">
+                        <div class="book-card" onclick="openBook()">
+                            <div class="book-title">🛠️ Ремонт старого компьютера бабушки</div>
+                            <div class="book-desc">IBM Aptiva, дядя Олег, солярка, петарда, полёт в Жуковский.</div>
+                        </div>
+                    </div>
                 </div>
-            </div>
-        </div>
-    `;
-}
+            `;
+        }
 
         function showReviews() {
             document.getElementById('mainContainer').innerHTML = `
@@ -681,8 +710,7 @@ function showBooks() {
             `;
         }
 
-        function openBook(id) {
-            currentBook = id === 1 ? book1 : book2;
+        function openBook() {
             document.getElementById('mainContainer').innerHTML = `
                 <div class="page">
                     <div class="author-name" style="font-size:2.5rem;">Начать чтение</div>
@@ -731,12 +759,12 @@ function showBooks() {
             const end = document.getElementById('endButtons');
             if (!title) return;
 
-            title.innerText = currentBook[currentChapter].title;
-            text.innerHTML = currentBook[currentChapter].content;
-            text.scrollTop = 0; // ПОЛЗУНОК СБРАСЫВАЕТСЯ!
+            title.innerText = book[currentChapter].title;
+            text.innerHTML = book[currentChapter].content;
+            text.scrollTop = 0;
 
             const first = prologEnabled ? 0 : 1;
-            const last = currentBook.length - 1;
+            const last = book.length - 1;
             prev.disabled = currentChapter <= first;
             next.disabled = currentChapter >= last;
             ind.innerText = `${currentChapter+1}/${last+1}`;
@@ -751,7 +779,7 @@ function showBooks() {
         }
 
         function nextChapter() {
-            if (currentChapter < currentBook.length - 1) {
+            if (currentChapter < book.length - 1) {
                 currentChapter++;
                 updateChapter();
             }
@@ -762,7 +790,7 @@ function showBooks() {
                 <div class="page">
                     <div class="glass-card" style="text-align:center;">
                         <div class="author-name">🎬 ТИТРЫ</div>
-                        <div style="font-size:2rem; margin:30px;">Автор: Внук<br>Редактор: Бабушка<br>Консультант: Петрович<br>В ролях: Дядя Олег / Серёга</div>
+                        <div style="font-size:2rem; margin:30px;">Автор: Внук<br>Редактор: Бабушка<br>Консультант: Петрович<br>В ролях: Дядя Олег</div>
                         <button class="action-btn" onclick="showBooks()">🏠 В меню</button>
                     </div>
                 </div>
